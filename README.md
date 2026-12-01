@@ -21,6 +21,21 @@
   <img src="docs/screenshots/home.png" alt="Home feed" width="900">
 </p>
 
+## Windows Legacy x64 — FeraVolt's fork
+
+For older PCs, this fork offers an **experimental** Windows Legacy build of
+Stream Tube. Get the `*-windows-legacy-x64-online-setup.exe` from the
+[Windows Legacy release](https://github.com/feravolt/Stream-Tube-Desktop/releases/tag/v1.0.2-windows-legacy.1).
+It installs without administrator rights, can add a desktop shortcut, and
+downloads and checks the pinned libmpv archive. It uses a separate profile
+and prefers H.264 at 480p by default.
+
+Native launch, YouTube playback and audio were verified on Windows Embedded
+8.1 x64 without VxKex. Windows 7 SP1 and Windows 8 x64 are targets, not yet
+tested. See the [legacy guide](https://github.com/feravolt/Stream-Tube-Desktop/blob/windows-legacy/patches/README.md)
+for Windows prerequisites, offline preparation and limitations. The rest of
+this README describes the original project and its standard releases.
+
 ## Why
 
 I wanted YouTube on my desktop without keeping a browser tab open, and without the
