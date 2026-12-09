@@ -39,10 +39,10 @@ end-to-end performance gain.
 After preparing `dist\windows-legacy-x64` as above, use Inno Setup 6.7.4:
 
 ```powershell
-ISCC.exe /DAppVersion=1.0.4 installer\streamtube-legacy.iss
+ISCC.exe /DAppVersion=1.0.6 installer\streamtube-legacy.iss
 ```
 
-The result is `dist\StreamTube-1.0.4-windows-legacy-x64-setup.exe`. It bundles
+The result is `dist\StreamTube-1.0.6-windows-legacy-x64-setup.exe`. It bundles
 the executable and pinned libmpv, installs per user into
 `%LOCALAPPDATA%\Programs\Stream Tube Legacy`, and offers an optional desktop
 shortcut. It leaves the legacy profile in `%APPDATA%` on uninstall. Windows
@@ -58,9 +58,16 @@ installation cannot connect to the download mirror.
 
 ## Patch provenance
 
-Apply numbered `.patch` files in order to upstream commit
+For the original port, apply numbered `.patch` files in order to upstream commit
 `59fad98695499f17f79081d7250c6b6a15431f63` using `git apply`.
-The changes are already applied on the `windows-legacy` branch.
+The changes are already applied and adapted on the `windows-legacy` branch.
+For 1.0.6, apply the complete [port patch](windows-legacy-1.0.6.patch) to
+upstream commit `ba5f3e1e280a70e89b3703ba4f64bb147ef78e7e` instead of applying
+the older numbered files:
+
+```sh
+git apply --index --whitespace=nowarn patches/windows-legacy-1.0.6.patch
+```
 
 - The vendored GPUI backend is based on `Polaris-cn10086/gpui-pre-windows7`
   at `0cb12291a1cae9de88af8907b598f5315c751e8c` (Apache-2.0; attribution in
