@@ -69,6 +69,12 @@ the older numbered files:
 git apply --index --whitespace=nowarn patches/windows-legacy-1.0.6.patch
 ```
 
+To include the later [rendering fix](windows-legacy-1080p-render.patch), apply
+it after the 1.0.6 port patch, or directly to `v1.0.6-windows-legacy`. Original
+aspect mode sizes the render buffer to the fitted picture, and captions no
+longer grow a native 1920×1080 frame to 1936×1088. The selected stream and the
+Full Resolution setting are unchanged.
+
 - The vendored GPUI backend is based on `Polaris-cn10086/gpui-pre-windows7`
   at `0cb12291a1cae9de88af8907b598f5315c751e8c` (Apache-2.0; attribution in
   `vendor/gpui-pre-windows/NOTICE`). Stream Tube's modern DirectWrite RTL fix
