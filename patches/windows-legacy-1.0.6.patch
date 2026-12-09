@@ -10,10 +10,10 @@ index 8bb6e8d3f867f94e7add9ff3fab1cecc96120440..98521e7f127204f339a3c38d75841041
 +[target.x86_64-win7-windows-msvc]
 +rustflags = ["-C", "target-feature=+crt-static", "--cfg", "windows_slim_errors"]
 diff --git a/.gitattributes b/.gitattributes
-index 7a3a1a78823e36a9469fded8332c34267a002839..68352f76edf4a71c66ca9553d017ab9f682311a9 100644
+index 7a3a1a78823e36a9469fded8332c34267a002839..f271d5555518380212864afdc8b21c1558a95f90 100644
 --- a/.gitattributes
 +++ b/.gitattributes
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,7 @@
 -*.sh text eol=lf
 -*.desktop text eol=lf
 +*.sh text eol=lf
@@ -21,6 +21,8 @@ index 7a3a1a78823e36a9469fded8332c34267a002839..68352f76edf4a71c66ca9553d017ab9f
  *.kt text eol=lf
  *.kts text eol=lf
 +*.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof
++# Some upstream blobs contain CRLF, which this patch must preserve verbatim.
++/patches/windows-legacy-1.0.6.patch -text !eol
 diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
 index 34de217d433619e7d1a899da6e0f3fdde8539dab..4877de785d80ddf8553156efbcef335018197643 100644
 --- a/.github/workflows/release.yml
