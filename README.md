@@ -25,7 +25,7 @@
 
 For older PCs, this fork offers an **experimental** Windows Legacy build of
 Stream Tube. Get the `*-windows-legacy-x64-online-setup.exe` from the
-[Windows Legacy release](https://github.com/feravolt/Stream-Tube-Desktop/releases/tag/v1.0.4-windows-legacy).
+[Windows Legacy release](https://github.com/feravolt/Stream-Tube-Desktop/releases/tag/v1.0.6-windows-legacy).
 It installs without administrator rights, can add a desktop shortcut, and
 downloads and checks the pinned libmpv archive. It uses a separate profile
 and prefers H.264 at 480p by default.
