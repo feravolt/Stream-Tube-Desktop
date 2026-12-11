@@ -27,6 +27,9 @@ mod shader_compilation {
 
         println!("cargo:rerun-if-changed={}", shader_path.display());
 
+        println!("cargo:rerun-if-changed=src/typed_buffers.hlsl");
+        println!("cargo:rerun-if-changed=src/alpha_correction.hlsl");
+
         // Check if fxc.exe is available
         let fxc_path = find_fxc_compiler();
 
@@ -144,7 +147,7 @@ mod shader_compilation {
             &output_file,
             &const_name,
             shader_path,
-            "vs_4_1",
+            "vs_4_0",
         );
         generate_rust_binding(&const_name, &output_file, rust_binding_path);
 
@@ -157,7 +160,7 @@ mod shader_compilation {
             &output_file,
             &const_name,
             shader_path,
-            "ps_4_1",
+            "ps_4_0",
         );
         generate_rust_binding(&const_name, &output_file, rust_binding_path);
     }

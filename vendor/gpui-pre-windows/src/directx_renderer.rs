@@ -1281,6 +1281,95 @@ struct PathSprite {
     bounds: Bounds<ScaledPixels>,
 }
 
+// Keep the offsets in typed_buffers.hlsl in sync with the Rust instances.
+const _: () = {
+    use std::mem::{offset_of, size_of};
+
+    // Nested value types (all 4-byte aligned, no padding beyond `Background.pad`).
+    assert!(size_of::<Bounds<ScaledPixels>>() == 16);
+    assert!(size_of::<Corners<ScaledPixels>>() == 16);
+    assert!(size_of::<Edges<ScaledPixels>>() == 16);
+    assert!(size_of::<Hsla>() == 16);
+    assert!(size_of::<LinearColorStop>() == 20);
+    assert!(size_of::<Background>() == 72);
+    assert!(size_of::<AtlasTextureId>() == 8);
+    assert!(size_of::<AtlasTile>() == 32);
+    assert!(offset_of!(AtlasTile, bounds) == 16);
+    assert!(size_of::<TransformationMatrix>() == 24);
+    assert!(offset_of!(TransformationMatrix, translation) == 16);
+
+    // gpui::Quad - 160 bytes / 40 words.
+    assert!(size_of::<Quad>() == 160);
+    assert!(offset_of!(Quad, order) == 0);
+    assert!(offset_of!(Quad, border_style) == 4);
+    assert!(offset_of!(Quad, bounds) == 8);
+    assert!(offset_of!(Quad, content_mask) == 24);
+    assert!(offset_of!(Quad, background) == 40);
+    assert!(offset_of!(Quad, border_color) == 112);
+    assert!(offset_of!(Quad, corner_radii) == 128);
+    assert!(offset_of!(Quad, border_widths) == 144);
+
+    // gpui::Shadow - 112 bytes / 28 words.
+    assert!(size_of::<Shadow>() == 112);
+    assert!(offset_of!(Shadow, order) == 0);
+    assert!(offset_of!(Shadow, blur_radius) == 4);
+    assert!(offset_of!(Shadow, bounds) == 8);
+    assert!(offset_of!(Shadow, corner_radii) == 24);
+    assert!(offset_of!(Shadow, content_mask) == 40);
+    assert!(offset_of!(Shadow, color) == 56);
+    assert!(offset_of!(Shadow, element_bounds) == 72);
+    assert!(offset_of!(Shadow, element_corner_radii) == 88);
+    assert!(offset_of!(Shadow, inset) == 104);
+    assert!(offset_of!(Shadow, pad) == 108);
+
+    // gpui::Underline - 64 bytes / 16 words.
+    assert!(size_of::<Underline>() == 64);
+    assert!(offset_of!(Underline, order) == 0);
+    assert!(offset_of!(Underline, pad) == 4);
+    assert!(offset_of!(Underline, bounds) == 8);
+    assert!(offset_of!(Underline, content_mask) == 24);
+    assert!(offset_of!(Underline, color) == 40);
+    assert!(offset_of!(Underline, thickness) == 56);
+    assert!(offset_of!(Underline, wavy) == 60);
+
+    // gpui::MonochromeSprite / gpui::SubpixelSprite - 112 bytes / 28 words.
+    assert!(size_of::<MonochromeSprite>() == 112);
+    assert!(offset_of!(MonochromeSprite, order) == 0);
+    assert!(offset_of!(MonochromeSprite, pad) == 4);
+    assert!(offset_of!(MonochromeSprite, tile) == 8);
+    assert!(offset_of!(MonochromeSprite, bounds) == 40);
+    assert!(offset_of!(MonochromeSprite, content_mask) == 56);
+    assert!(offset_of!(MonochromeSprite, color) == 72);
+    assert!(offset_of!(MonochromeSprite, transformation) == 88);
+    assert!(size_of::<SubpixelSprite>() == 112);
+    assert!(offset_of!(SubpixelSprite, tile) == 8);
+    assert!(offset_of!(SubpixelSprite, bounds) == 40);
+    assert!(offset_of!(SubpixelSprite, color) == 72);
+    assert!(offset_of!(SubpixelSprite, transformation) == 88);
+
+    // gpui::PolychromeSprite - 96 bytes / 24 words.
+    assert!(size_of::<PolychromeSprite>() == 96);
+    assert!(offset_of!(PolychromeSprite, order) == 0);
+    assert!(offset_of!(PolychromeSprite, pad) == 4);
+    assert!(offset_of!(PolychromeSprite, tile) == 8);
+    assert!(offset_of!(PolychromeSprite, grayscale) == 40);
+    assert!(offset_of!(PolychromeSprite, opacity) == 44);
+    assert!(offset_of!(PolychromeSprite, bounds) == 48);
+    assert!(offset_of!(PolychromeSprite, content_mask) == 64);
+    assert!(offset_of!(PolychromeSprite, corner_radii) == 80);
+
+    // directx_renderer::PathRasterizationSprite - 104 bytes / 26 words.
+    assert!(size_of::<PathRasterizationSprite>() == 104);
+    assert!(offset_of!(PathRasterizationSprite, xy_position) == 0);
+    assert!(offset_of!(PathRasterizationSprite, st_position) == 8);
+    assert!(offset_of!(PathRasterizationSprite, color) == 16);
+    assert!(offset_of!(PathRasterizationSprite, bounds) == 88);
+
+    // directx_renderer::PathSprite - 16 bytes / 4 words.
+    assert!(size_of::<PathSprite>() == 16);
+    assert!(offset_of!(PathSprite, bounds) == 0);
+};
+
 impl Drop for DirectXRenderer {
     fn drop(&mut self) {
         #[cfg(debug_assertions)]
@@ -1452,7 +1541,11 @@ fn create_path_intermediate_msaa_texture_and_view(
             Format: RENDER_TARGET_FORMAT,
             SampleDesc: DXGI_SAMPLE_DESC {
                 Count: PATH_MULTISAMPLE_COUNT,
-                Quality: D3D11_STANDARD_MULTISAMPLE_PATTERN.0 as u32,
+                Quality: if device.GetFeatureLevel() == D3D_FEATURE_LEVEL_10_0 {
+                    0 // 10.0 supports vendor sample patterns only.
+                } else {
+                    D3D11_STANDARD_MULTISAMPLE_PATTERN.0 as u32
+                },
             },
             Usage: D3D11_USAGE_DEFAULT,
             BindFlags: D3D11_BIND_RENDER_TARGET.0 as u32,
@@ -1610,17 +1703,25 @@ fn create_buffer(
     element_size: usize,
     buffer_size: usize,
 ) -> Result<ID3D11Buffer> {
+    let byte_width = element_size
+        .checked_mul(buffer_size)
+        .and_then(|size| u32::try_from(size).ok())
+        .context("typed instance buffer byte size overflows u32")?;
+    anyhow::ensure!(
+        byte_width != 0 && byte_width % 4 == 0,
+        "typed instance buffer needs a nonzero multiple of 4 bytes, got {byte_width}"
+    );
     let desc = D3D11_BUFFER_DESC {
-        ByteWidth: (element_size * buffer_size) as u32,
+        ByteWidth: byte_width,
         Usage: D3D11_USAGE_DYNAMIC,
         BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
         CPUAccessFlags: D3D11_CPU_ACCESS_WRITE.0 as u32,
-        MiscFlags: D3D11_RESOURCE_MISC_BUFFER_STRUCTURED.0 as u32,
-        StructureByteStride: element_size as u32,
+        MiscFlags: 0,
+        StructureByteStride: 0,
     };
     let mut buffer = None;
     unsafe { device.CreateBuffer(&desc, None, Some(&mut buffer)) }?;
-    Ok(buffer.unwrap())
+    buffer.context("CreateBuffer returned no buffer")
 }
 
 #[inline]
@@ -1628,8 +1729,27 @@ fn create_buffer_view(
     device: &ID3D11Device,
     buffer: &ID3D11Buffer,
 ) -> Result<Option<ID3D11ShaderResourceView>> {
+    let mut buffer_desc = D3D11_BUFFER_DESC::default();
+    unsafe { buffer.GetDesc(&mut buffer_desc) };
+    anyhow::ensure!(
+        buffer_desc.ByteWidth != 0 && buffer_desc.ByteWidth % 4 == 0,
+        "typed instance buffer byte width {} is not a nonzero multiple of 4",
+        buffer_desc.ByteWidth
+    );
+    let desc = D3D11_SHADER_RESOURCE_VIEW_DESC {
+        Format: DXGI_FORMAT_R32_UINT,
+        ViewDimension: D3D_SRV_DIMENSION_BUFFER,
+        Anonymous: D3D11_SHADER_RESOURCE_VIEW_DESC_0 {
+            Buffer: D3D11_BUFFER_SRV {
+                Anonymous1: D3D11_BUFFER_SRV_0 { FirstElement: 0 },
+                Anonymous2: D3D11_BUFFER_SRV_1 {
+                    NumElements: buffer_desc.ByteWidth / 4,
+                },
+            },
+        },
+    };
     let mut view = None;
-    unsafe { device.CreateShaderResourceView(buffer, None, Some(&mut view)) }?;
+    unsafe { device.CreateShaderResourceView(buffer, Some(&desc), Some(&mut view)) }?;
     Ok(view)
 }
 
@@ -1810,8 +1930,8 @@ pub(crate) mod shader_resources {
                 }
             );
             let target = match target {
-                ShaderTarget::Vertex => "vs_4_1\0",
-                ShaderTarget::Fragment => "ps_4_1\0",
+                ShaderTarget::Vertex => "vs_4_0\0",
+                ShaderTarget::Fragment => "ps_4_0\0",
             };
 
             let mut compile_blob = None;

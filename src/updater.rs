@@ -8,12 +8,8 @@ use anyhow::{Context as _, Result, anyhow};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const REPO: &str = "Avaneesh-Inamdar/Stream-Tube-Desktop";
-/// Where release files may come from. The project is moving to the StreamTubeProject
-/// organization; once it has, GitHub serves the files from there, so versions from
-/// before the move have to accept both places to keep updating.
-const RELEASE_REPOS: [&str; 2] = [REPO, "StreamTubeProject/Stream-Tube-Desktop"];
-pub const RELEASES_PAGE: &str = "https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases";
+const REPO: &str = "feravolt/Stream-Tube-Desktop";
+pub const RELEASES_PAGE: &str = "https://github.com/feravolt/Stream-Tube-Desktop/releases";
 
 #[derive(Clone, Debug)]
 pub struct Release {
@@ -89,7 +85,7 @@ fn pick_asset(assets: &[Value]) -> Option<Asset> {
     let want = |name: &str| {
         let n = name.to_ascii_lowercase();
         if cfg!(windows) {
-            n.ends_with(".exe") && n.contains("setup")
+            n.ends_with("-windows-x64-offline-setup.exe")
         } else {
             n.contains("linux") && (n.ends_with(".tar.gz") || n.ends_with(".appimage"))
         }
@@ -102,7 +98,7 @@ fn pick_asset(assets: &[Value]) -> Option<Asset> {
         let url = a.get("browser_download_url")?.as_str()?;
         // only files of this project's releases, saved under a plain file name
         let plain = !name.is_empty() && !name.contains(['/', '\\', ':']) && !name.starts_with('.');
-        let ours = RELEASE_REPOS.iter().any(|repo| url.starts_with(&format!("https://github.com/{repo}/releases/download/")));
+        let ours = url.starts_with(&format!("https://github.com/{REPO}/releases/download/"));
         if !plain || !ours {
             return None;
         }
@@ -197,8 +193,17 @@ pub fn check_now(manual: bool, cx: &mut App) {
     .detach();
 }
 
-/// Startup check, a few seconds after launch.
+/// Startup check, a few seconds after launch. Also cleans up any previously
+/// downloaded installer if `delete_installer_after_update` is enabled.
 pub fn check_on_startup(cx: &mut App) {
+    if store::settings_snapshot().delete_installer_after_update {
+        let dir = store::data_dir().join("update");
+        if dir.exists() {
+            std::thread::spawn(move || {
+                let _ = std::fs::remove_dir_all(&dir);
+            });
+        }
+    }
     if !store::settings_snapshot().check_updates {
         return;
     }
@@ -357,18 +362,19 @@ mod tests {
 
     #[test]
     fn assets_come_from_this_repo_with_a_checksum() {
-        let ext = if cfg!(windows) { "setup.exe" } else { "linux-x86_64.tar.gz" };
+        let ext = if cfg!(windows) { "windows-x64-offline-setup.exe" } else { "linux-x86_64.tar.gz" };
         let asset = |name: &str, url: &str| {
             serde_json::json!({ "name": name, "browser_download_url": url, "size": 5, "digest": format!("sha256:{}", "AB".repeat(32)) })
         };
         let good = format!("StreamTube-1.0.0-{ext}");
         let ok = pick_asset(&[asset(&good, &format!("https://github.com/{}/releases/download/v1.0.0/{good}", super::REPO))]).unwrap();
         assert_eq!(ok.sha256.as_deref(), Some("ab".repeat(32).as_str()));
+        assert!(pick_asset(&[asset("StreamTube-1.0.6-windows-legacy-x64-online-setup.exe", &format!("https://github.com/{}/releases/download/v1.0.6/online.exe", super::REPO))]).is_none());
         // another repository, or a name that is a path
         assert!(pick_asset(&[asset(&good, &format!("https://github.com/someone/else/releases/download/v1.0.0/{good}"))]).is_none());
         assert!(pick_asset(&[asset(&format!("..\\{good}"), &format!("https://github.com/{}/releases/download/v1.0.0/x", super::REPO))]).is_none());
-        // the organization the project is moving to, but not names that only start the same
-        assert!(pick_asset(&[asset(&good, &format!("https://github.com/StreamTubeProject/Stream-Tube-Desktop/releases/download/v1.0.0/{good}"))]).is_some());
+        // Never install an upstream or legacy online package over this fork.
+        assert!(pick_asset(&[asset(&good, &format!("https://github.com/StreamTubeProject/Stream-Tube-Desktop/releases/download/v1.0.0/{good}"))]).is_none());
         assert!(pick_asset(&[asset(&good, &format!("https://github.com/StreamTubeProject/Stream-Tube-Desktop-fork/releases/download/v1.0.0/{good}"))]).is_none());
         assert!(pick_asset(&[asset(&good, &format!("https://github.com/StreamTubeProjectX/Stream-Tube-Desktop/releases/download/v1.0.0/{good}"))]).is_none());
     }

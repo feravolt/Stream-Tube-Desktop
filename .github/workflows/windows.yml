@@ -2,13 +2,13 @@ name: Windows build
 
 on:
   push:
-    branches: [main]
-    paths: ["src/**", "Cargo.toml", "Cargo.lock", "build.rs", "assets/**", "installer/**", ".github/workflows/windows.yml"]
+    branches: [main, 'release/**']
+    paths: ["src/**", "Cargo.toml", "Cargo.lock", "build.rs", "assets/**", "installer/**", "vendor/gpui-pre-windows/**", ".github/workflows/windows.yml"]
   pull_request:
   workflow_dispatch:
     inputs:
       package:
-        description: "Also build the installer and the zip"
+        description: "Build the offline Windows installer"
         type: boolean
         default: false
   # release.yml builds the release packages with this
@@ -35,7 +35,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -49,7 +49,7 @@ jobs:
         run: cargo test --release --locked
 
       - name: Get libmpv
-        if: inputs.package
+        if: inputs.package || startsWith(github.ref, 'refs/heads/release/')
         shell: pwsh
         run: |
           Invoke-WebRequest -Uri $env:MPV_URL -OutFile mpv.7z
@@ -60,7 +60,7 @@ jobs:
           Get-Item third_party/mpv/libmpv-2.dll
 
       - name: Build the Vulkan loader
-        if: inputs.package
+        if: inputs.package || startsWith(github.ref, 'refs/heads/release/')
         shell: pwsh
         run: |
           git clone --quiet --depth 1 --branch $env:VULKAN_LOADER_TAG https://github.com/KhronosGroup/Vulkan-Loader.git vulkan-loader
@@ -75,7 +75,7 @@ jobs:
 
       # libmpv must load with only the bundled loader, as on a PC without a Vulkan driver
       - name: Check libmpv loads with the bundled Vulkan loader
-        if: inputs.package
+        if: inputs.package || startsWith(github.ref, 'refs/heads/release/')
         shell: pwsh
         run: |
           Add-Type -Namespace Native -Name K32 -MemberDefinition '[DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] public static extern IntPtr LoadLibraryW(string p);'
@@ -87,7 +87,7 @@ jobs:
 
       - name: Package
         id: pkg
-        if: inputs.package
+        if: inputs.package || startsWith(github.ref, 'refs/heads/release/')
         shell: pwsh
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
@@ -101,23 +101,11 @@ jobs:
           & $iscc /Q "/DAppVersion=$version" installer\streamtube.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
 
-          # zip: the app and libmpv, to run without installing
-          $name = "StreamTube-$version-windows-x64"
-          New-Item -ItemType Directory -Force "dist/$name" | Out-Null
-          Copy-Item target/release/streamtube.exe, third_party/mpv/libmpv-2.dll, README.md "dist/$name/"
-          New-Item -ItemType File -Path "dist/$name/streamtube.portable" | Out-Null
-          New-Item -ItemType Directory -Force "dist/$name/vulkan" | Out-Null
-          Copy-Item third_party/vulkan/vulkan-1.dll, third_party/vulkan/LICENSE.txt "dist/$name/vulkan/"
-          Copy-Item LICENSE "dist/$name/LICENSE.txt"
-          Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip"
-          Remove-Item -Recurse "dist/$name"
-          Get-ChildItem dist
+          Get-Item "dist/StreamTube-$version-windows-x64-offline-setup.exe"
 
-      - uses: actions/upload-artifact@v4
-        if: inputs.package
+      - uses: actions/upload-artifact@v7
+        if: inputs.package || startsWith(github.ref, 'refs/heads/release/')
         with:
           name: windows-x64
-          path: |
-            dist/*-setup.exe
-            dist/*.zip
+          path: dist/*-windows-x64-offline-setup.exe
           if-no-files-found: error

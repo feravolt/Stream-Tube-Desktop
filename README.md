@@ -1,40 +1,55 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Stream Tube" width="120">
+  <img src="assets/logo.png" alt="Stream Tube" width="112">
 </p>
 
-<h1 align="center">Stream Tube</h1>
+<h1 align="center">Stream Tube FeraVolt</h1>
 
 <p align="center">
-  A native YouTube client for Windows and Linux, written in Rust.<br>
-  No browser, no ads, no tracking. SponsorBlock, DeArrow and Return YouTube Dislike built in.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D6" alt="Windows and Linux">
-  <img src="https://img.shields.io/github/v/release/Avaneesh-Inamdar/Stream-Tube-Desktop?include_prereleases&sort=semver&label=release" alt="Latest release">
-  <a href="https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases"><img src="https://img.shields.io/github/downloads/Avaneesh-Inamdar/Stream-Tube-Desktop/total?label=downloads&color=FF0033&cacheSeconds=3600" alt="Total downloads"></a>
-  <img src="https://img.shields.io/badge/built%20with-Rust-B7410E" alt="Rust">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+  A native YouTube player for Windows 10 and 11 x64, tuned for older GPUs and dual-core CPUs.<br>
+  <a href="https://github.com/feravolt/Stream-Tube-Desktop/releases/latest"><b>Download the offline installer</b></a> ·
+  <a href="#playback-on-older-hardware">Playback settings</a> ·
+  <a href="https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop">Upstream project</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home feed" width="900">
+  <img src="docs/screenshots/home.png" alt="Stream Tube home feed" width="900">
 </p>
 
-## Windows Legacy x64 — FeraVolt's fork
+This Windows fork builds on [Stream Tube 1.0.6](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/commit/ba5f3e1e280a70e89b3703ba4f64bb147ef78e7e)
+by Avaneesh Inamdar and contributors. The FeraVolt edition retains the standard
+Stream Tube profile, media keys, subscriptions and playback history.
 
-For older PCs, this fork offers an **experimental** Windows Legacy build of
-Stream Tube. Get the `*-windows-legacy-x64-online-setup.exe` from the
-[Windows Legacy release](https://github.com/feravolt/Stream-Tube-Desktop/releases/tag/v1.0.6-windows-legacy).
-It installs without administrator rights, can add a desktop shortcut, and
-downloads and checks the pinned libmpv archive. It uses a separate profile
-and prefers H.264 at 480p by default.
+## Install
 
-Native launch, YouTube playback and audio were verified on Windows Embedded
-8.1 x64 without VxKex. Windows 7 SP1 and Windows 8 x64 are targets, not yet
-tested. See the [legacy guide](https://github.com/feravolt/Stream-Tube-Desktop/blob/windows-legacy/patches/README.md)
-for Windows prerequisites, offline preparation and limitations. The rest of
-this README describes the original project and its standard releases.
+Download the **Windows x64 offline setup** from [Releases](https://github.com/feravolt/Stream-Tube-Desktop/releases/latest).
+It includes the player, libmpv and the Vulkan loader. Setup works without a
+network connection or administrator rights. YouTube playback needs internet access.
+Optional download tools such as yt-dlp and FFmpeg can be installed separately.
+
+The installer updates a standard per-user Stream Tube installation in place.
+It leaves separate Windows Legacy installations and profiles alone. Windows 7,
+8 and 8.1 are no longer supported. For Linux, macOS or Android, see
+[upstream](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop).
+
+The [release workflow](.github/workflows/release.yml) builds and tests the app,
+then attaches one installer to the release. Compare its SHA-256 in the release
+notes with the output of `Get-FileHash .\StreamTube-*-windows-x64-offline-setup.exe`.
+The in-app updater checks the digest reported by GitHub before running setup.
+
+## Playback on older hardware
+
+- The Windows renderer can use Direct3D feature level 10.0 GPUs with 4× BGRA
+  multisampling. This avoids software rendering on compatible adapters.
+- In **Original** aspect mode the player sizes the frame to the visible picture.
+  For example, a 1920×1080 source fits a 1440×900 display at 1440×810.
+  **Full resolution** still lets the GPU scale a native-size frame.
+- On a Quadro NVS 150M, new profiles start at 1080p with H.264 preferred,
+  hardware copy-back off, ambient lighting and hover previews off, and no
+  Shorts preloading. Existing profiles keep their saved choices.
+- At the same resolution, the NVS 150M prefers H.264 at up to 30 fps when
+  available. Other streams remain available if YouTube omits that variant.
+  Use **Shift+I** to check the actual codec, resolution and dropped frames.
+  Smooth 1080p60 depends on the video and the machine.
 
 ## Why
 
@@ -59,9 +74,10 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - A personal Home without an account: "For you" recommends videos related to what you've watched and searched in the app, mixed with new uploads from your subscriptions. Signed in, Home is your own YouTube Home feed
 - A *Recently uploaded* chip on Home, like youtube.com's: videos from your Home feed and subscriptions uploaded in the last two weeks, newest first
 - Hover a video title in a grid or list to read the full title
-- Ctrl+click a link or middle-click a video to open it in a background tab. A video's menu also has *Open in new tab*. Switch with Ctrl+Tab, Ctrl+1…9 or a click. Ctrl+T opens a new tab. Ctrl+W or a middle click on the tab closes it.
+- Ctrl+click a link, or middle-click a video or a sidebar item, to open it in a background tab. A video's menu also has *Open in new tab*. Switch with Ctrl+Tab, Ctrl+1…9 or a click. Ctrl+T or the + button in the top bar opens a new tab. Ctrl+W or a middle click on the tab closes it.
+- Back and Forward buttons in the top bar, and your mouse's back and forward buttons work too
 - Videos made for kids (YouTube Kids) play and download like any other video
-- Old video annotations are back: notes, speech bubbles and clickable links from YouTube's annotation archive, drawn over the video where they used to be (turn them off in *Settings → Player* or from the player's gear menu)
+- Old video annotations are back: notes, speech bubbles and clickable links from YouTube's annotation archive, drawn over the video where they used to be (turn them off in *Settings → Premium features* or from the player's gear menu)
 - Arabic, Hebrew and other right-to-left text is shown in the right order
 - Shorts follow your account's recommendations when you're signed in, or start from the Shorts you watched last
 - Download the current Short from the vertical player's download button
@@ -74,12 +90,12 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - The picture-in-picture button opens the draggable in-app miniplayer or a floating window above other apps. Choose the mode in *Settings → Player*. Theater mode and fullscreen are also available, and the app remembers your theater setting.
 - Keeps playing when minimized, or pauses and resumes when you come back. On Windows, active video playback keeps the display awake.
 - Windows media controls can pause playback, resume it and move through the video queue.
-- Music: signed in, *Explore → Music* shows YouTube's music picks for your account, and each song plays on as its mix. Music mode, offered when a mix starts or from the player's note button, works like YouTube Music: a player bar along the bottom of every page and a *Now playing* view with the cover art or the video beside what plays next.
+- Music: signed in, *Explore → Music* shows YouTube's music picks for your account, and each song plays on as its mix. Music mode, offered when a mix starts or from the player's note button, works like YouTube Music: a player bar along the bottom of every page and a *Now playing* view with the cover art or the video beside what plays next. The player bar has a volume slider, and the mouse wheel over the bar changes the volume.
 - On Windows, *Settings → General → Minimize to tray* keeps Stream Tube in the notification area when you minimize or close the window. Use the tray icon to reopen or quit the app.
 - Start *Cast over LAN* in Settings and open the temporary link on a phone on the same trusted network. If the desktop has more than one local address, choose the one on your phone's network. Paste a YouTube video link to play it on the desktop.
 - Turn on *Independent tab playback* and restart Stream Tube to play up to three tabs at once. Each tab keeps its own queue. Background tabs play audio, and a tab with a floating picture-in-picture window keeps showing video there.
 - Live streams with live chat (Top chat or every message), and chatting when signed in
-- Shorts in a vertical player that moves to the next one by itself, or open them in the regular player. Shorts comments open their replies as threads too
+- Shorts in a vertical player that moves to the next one by itself, or open them in the regular player. Shorts comments work like a video's: replies open as threads, and you can like, reply and post comments there too
 - Hold Space or press and hold the main video to play at 2x
 - Press `+` / `-` or `>` / `<` to move to the next or previous 0.25x playback speed step
 - Hover previews: rest the pointer on a thumbnail and it plays inside it, muted, with a seek bar to skip around
@@ -89,8 +105,9 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - Step one frame at a time with `,` or `.` while paused, or with Previous frame and Next frame in the player's right-click menu
 - Comments sorted by Top, Timed or Newest. *Timed* works like youtube.com: comments that mention a moment of the video appear as playback reaches it
 - Comments show animated GIFs, stickers and channel emojis, and replies are drawn as threads, with answers to a reply nested under it. Long comments and channel descriptions are shortened with *Read more* / *Show more*
+- Post comments and replies, and like comments, under videos and in Shorts. This uses a connected browser session: the *Connect to post comments* button in the comments sets one up
 - Keyboard shortcuts for playback, seek, volume, captions, fullscreen, theater, picture-in-picture and the queue. Z changes the aspect ratio and Ctrl+←/→ changes chapters. Playback letter keys also work with the Russian layout.
-- Arrow keys briefly show the volume or the number of seconds skipped over the video
+- Shortcuts show what they did inside the video, like on youtube.com: a play or pause icon, the seconds skipped, the volume or the new playback speed
 - "Open in external player" with no setup: it uses VLC or mpv if one is installed, otherwise your default video player, and continues from where you were
 - Right-click the video for loop, copy link (optionally at the current time), screenshot and **Stats for nerds**: resolution, codecs, dropped frames, hardware decoding, bitrate, buffer health and connection speed, updated live (also *Shift+I*)
 
@@ -102,12 +119,12 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - No ads, background play, picture-in-picture, downloads, jump ahead and enhanced bitrate all work without YouTube Premium and without signing in
 
 **Less noise**
-- SponsorBlock with per-category behaviour: skip automatically, ask, only mark it on the seek bar, or ignore
+- SponsorBlock with per-category behaviour: skip automatically, ask, only mark it on the seek bar, or ignore. Segments show on the seek bar in their category's colour, and hovering the seek bar names the segment under the pointer
 - Use your own SponsorBlock private ID and see your contribution stats (segments, skips by others, time saved)
 - DeArrow titles and thumbnails, so you see what a video is actually about
 - Return YouTube Dislike counts
-- Hide Shorts, live streams, premieres, watched videos, comments, related videos, description, chapters, channel avatars, view counts and Explore
-- Block channels or keywords from every feed
+- Hide Shorts, live streams, premieres, members-only videos, watched videos, comments, related videos, description, chapters, channel avatars, view counts and Explore
+- Block channels or keywords from every feed, and bring over the channels you blocked in FreeTube (*Settings → Content filters*)
 
 **Your data stays yours**
 - Subscriptions can live locally. The feed is built by fetching each channel directly, no account needed
@@ -121,6 +138,7 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 
 **Downloads**
 - Download video or audio in any quality through yt-dlp, with SponsorBlock chapters, from a download manager with progress
+- Pick *MP4 (H.264 + AAC, 1080p)* in the Download menu, or as the default in *Settings → Downloads*, for files that TVs and older players can open
 - Save a transcript as plain text (.txt) or timestamped subtitles (.srt) from the Download menu. A single caption track downloads immediately. If several tracks are available, choose the language; automatically generated tracks are labeled in the picker.
 - Without yt-dlp it falls back to the built-in downloader (360p/720p or audio)
 - yt-dlp and FFmpeg can be fetched from inside the app, on Windows and Linux (*Settings → Downloads*), with a progress bar, so nothing has to be installed by hand
@@ -138,9 +156,11 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
 - Dark, light or follow Windows
 - Seven accent colours used across the app, and the app icon changes colour to match, on the taskbar and on your desktop shortcuts too
 - Interface scaling, density, thumbnail corner style, grid columns, start page, language and region
-- English, Azerbaijani, French, German, Japanese, Kazakh, Russian, Turkish, Ukrainian, Simplified Chinese and Traditional Chinese in *Settings → General → App language*. YouTube has a separate language setting.
+- English, Arabic, Azerbaijani, French, German, Japanese, Kazakh, Russian, Spanish (Latin America), Turkish, Ukrainian, Vietnamese, Simplified Chinese and Traditional Chinese in *Settings → General → App language*. YouTube has a separate language setting.
 - Smooth page, dialog and menu transitions, and mouse-wheel scrolling that glides instead of jumping
 - Scrollbars you can drag (shown on hover, or always), and pages scroll from the keyboard too: Page Up/Down, Home/End, the arrow keys and Space
+- Optional middle-click autoscroll in Settings → General. Hold the middle button while moving the pointer and release to stop, or middle-click to start and click again to stop.
+- Fits narrow windows like youtube.com: the sidebar shrinks to icons and then opens as a slide-over menu, and Home's category chips scroll sideways with arrow buttons. The sidebar remembers whether you left it open
 
 **Keeps itself up to date**
 - Checks for new releases at startup and installs them in one click, and can update yt-dlp for you. Every download is checked against its SHA-256 before it is used
@@ -169,87 +189,11 @@ goes through libmpv, so it starts fast and scrolls smoothly even with big feeds.
   </tr>
 </table>
 
-## Install
-
-Get the latest build from the [Releases page](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/releases).
-This is an early alpha, so expect rough edges.
-
-**Windows 10/11 (64-bit)**: run `StreamTube-<version>-setup.exe`. It installs for
-your user only, so no administrator prompt, and the app updates itself when a new
-release comes out (*Settings → About*).
-To run it without installing, choose *Extract All* on
-`StreamTube-<version>-windows-x64.zip`, then open `streamtube.exe` in the extracted
-folder with `libmpv-2.dll` beside it. It doesn't need the Visual C++ runtime.
-After you extract a build with portable update support, use *Settings → About*
-for future updates. Stream Tube replaces the app files in that folder and
-restarts with the same settings and history.
-Older PCs whose graphics driver has no Vulkan support (for example Intel HD 4000)
-work too: the app carries its own Vulkan loader for libmpv and uses it only when
-Windows doesn't have one.
-
-**Debian, Ubuntu, Mint**: install the `.deb`. This also installs libmpv:
-
-```sh
-sudo apt install ./streamtube_1.0.3_amd64.deb
-```
-
-**Fedora, openSUSE**: install the `.rpm`:
-
-```sh
-sudo dnf install ./streamtube-1.0.3.x86_64.rpm
-```
-
-**Any Linux (x86_64), nothing to install**: download the AppImage, make it executable
-and run it. libmpv is inside, so video plays without installing anything else:
-
-```sh
-chmod +x StreamTube-1.0.3-x86_64.AppImage
-./StreamTube-1.0.3-x86_64.AppImage
-```
-
-**Other Linux (x86_64), installed for your user**: unpack `StreamTube-<version>-linux-x86_64.tar.gz` and run
-`./install.sh`. It puts the app in `~/.local/bin` and adds a menu entry.
-Video plays through libmpv, so install it if you don't have it:
-
-```sh
-sudo apt install libmpv2      # Debian 12+, Ubuntu 24.04+ (Ubuntu 22.04: libmpv1)
-sudo dnf install mpv-libs     # Fedora
-sudo pacman -S mpv            # Arch
-```
-
-**macOS (Apple Silicon), unofficial.** Releases may include a
-`StreamTube-<version>-macos-arm64-UNOFFICIAL.zip`. It is built from the
-[`community/macos-apple-silicon`](https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop/tree/community/macos-apple-silicon)
-branch, contributed by [William Wessex](https://github.com/wwessex). I don't have a
-Mac, so keeping that branch up to date and packaging it is done with the help of AI.
-It is **not tested on a real Mac by the maintainer** and isn't supported: use it at
-your own risk.
-It needs `brew install mpv`, and since it isn't notarised, macOS will warn before
-opening it.
-
-Downloads above 360p need yt-dlp and FFmpeg. The app offers to fetch both the first
-time you need them, on Windows and Linux, or get them any time from *Settings → Downloads*.
-You can also install them with your package manager instead.
-
-### Verifying a download
-
-Every file on a release is built by the public [Release workflow](.github/workflows/release.yml)
-on GitHub's runners. Each release lists the files' SHA-256 checksums in `SHA256SUMS.txt`,
-and each file has a signed build provenance attestation that ties it to the workflow
-run that built it. With the [GitHub CLI](https://cli.github.com):
-
-```sh
-gh attestation verify StreamTube-1.0.3-setup.exe --repo Avaneesh-Inamdar/Stream-Tube-Desktop
-```
-
-Check a download against those before running it. The in-app updater also checks
-the installer's SHA-256 before running it.
-
 ## Building
 
 You need:
 
-- **Rust 1.85 or newer** (the crate uses the 2024 edition). Get it from [rustup.rs](https://rustup.rs).
+- **Rust 1.92 or newer** (some dependencies need it). Get it from [rustup.rs](https://rustup.rs).
 - **libmpv** — download a `mpv-dev-x86_64` archive from
   [shinchiro's mpv builds](https://github.com/shinchiro/mpv-winbuild-cmake/releases)
   and put `libmpv-2.dll` in `third_party/mpv/`. It isn't in the repo because it's over 100 MB.
@@ -260,18 +204,21 @@ You need:
 Then:
 
 ```powershell
-git clone https://github.com/Avaneesh-Inamdar/Stream-Tube-Desktop.git
+git clone https://github.com/feravolt/Stream-Tube-Desktop.git
 cd Stream-Tube-Desktop
-cargo build --release
+cargo build --release --locked
+cargo test --release --locked
 ```
 
 The executable ends up at `target\release\streamtube.exe`. To run it somewhere
 else, copy `libmpv-2.dll` next to it.
 
-To build the installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run:
+For the installer, prepare the pinned libmpv and Vulkan loader as shown in
+[windows.yml](.github/workflows/windows.yml). Put the loader and its license in
+`third_party/vulkan/`, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run:
 
 ```powershell
-ISCC.exe /DAppVersion=1.0.3 installer\streamtube.iss
+ISCC.exe /DAppVersion=1.0.7 installer\streamtube.iss
 ```
 
 It lands in `dist\`. On Linux, install the packages listed in
@@ -285,7 +232,8 @@ filters, SponsorBlock choices and everything else) are kept in `settings.json` i
 same folder, so they survive updates and signing out. If the database is ever
 damaged, it is rebuilt from what can still be read at the next start, and the
 damaged file is kept beside it. Set `STREAMTUBE_DATA_DIR` to keep everything
-somewhere else (for example a portable copy).
+somewhere else. On Windows, a `portable.txt` next to `streamtube.exe` keeps it all
+in a `Data` folder beside the app instead (`STREAMTUBE_DATA_DIR` wins if both are set).
 If you used the app back when it was called Ferrotube, your old data is moved
 over automatically on first launch.
 
@@ -296,6 +244,7 @@ src/
   api/       Innertube client, stream extraction, sign-in, SponsorBlock/DeArrow/RYD
   player/    libmpv binding, playback controller, player UI, local stream proxy
   ui/        app shell, pages (home, watch, shorts, settings, ...), cards, PiP window
+  i18n/      interface translations, one JSON file per language in locales/
   feed.rs    local subscription feed
   import.rs  Takeout / NewPipe / FreeTube / OPML import
   store.rs   SQLite storage
@@ -305,7 +254,6 @@ src/
 
 - YouTube sometimes answers with "Sign in to confirm you're not a bot". Signing in
   inside the app avoids it; otherwise updating yt-dlp usually fixes it.
-- Windows is the main platform. The Linux build is new and less tested; macOS isn't built yet.
 
 ## Contributing
 

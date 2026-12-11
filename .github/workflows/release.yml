@@ -1,13 +1,6 @@
 name: Release
 
-# Builds every download in public on GitHub's runners, then puts them on a draft
-# release together with SHA256SUMS.txt and a signed build provenance attestation
-# for each file. Publishing the draft is left to a maintainer; once published,
-# immutable releases keep the files from being changed.
-#
-# Start it by pushing a version tag (git tag v1.0.3 && git push origin v1.0.3)
-# or from the Actions tab, choosing the tag under "Use workflow from".
-
+# Build a single self-contained Windows installer. Publish after manual verification.
 on:
   push:
     tags: ["v*"]
@@ -27,7 +20,7 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tag matches Cargo.toml
         id: v
@@ -46,10 +39,6 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  linux:
-    needs: check
-    uses: ./.github/workflows/linux.yml
-
   windows:
     needs: check
     uses: ./.github/workflows/windows.yml
@@ -57,29 +46,28 @@ jobs:
       package: true
 
   publish:
-    needs: [check, linux, windows]
+    needs: [check, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write       # create the draft release and upload its files
       id-token: write       # sign the attestations (Sigstore)
       attestations: write   # store them on GitHub
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
-          merge-multiple: true
+          name: windows-x64
 
       - name: Checksums
         working-directory: dist
         run: |
           ls -l
-          sha256sum -- * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          sha256sum -- *-offline-setup.exe | tee "$RUNNER_TEMP/checksum.txt"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: "dist/*"
+          subject-path: "dist/*-offline-setup.exe"
 
       - name: Draft release
         env:
@@ -96,10 +84,10 @@ jobs:
               exit 1
             fi
             # a draft written by hand keeps its notes and gets the files
-            gh release upload "$TAG" dist/* --clobber
+            gh release upload "$TAG" dist/*-offline-setup.exe --clobber
           else
-            gh release create "$TAG" dist/* --draft --verify-tag "${pre[@]}" \
-              --title "Stream Tube $VERSION" --generate-notes
+            gh release create "$TAG" dist/*-offline-setup.exe --draft --verify-tag "${pre[@]}" \
+              --title "Stream Tube FeraVolt $VERSION" --notes-file "$RUNNER_TEMP/checksum.txt"
           fi
 
           {
@@ -108,6 +96,6 @@ jobs:
             echo "Check the notes and publish it from the Releases page."
             echo
             echo '```'
-            cat dist/SHA256SUMS.txt
+            cat "$RUNNER_TEMP/checksum.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
